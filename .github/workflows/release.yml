@@ -1,0 +1,51 @@
+# Build dan rilis APK
+name: Build Release APK
+
+# Pemicu build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'logo/**']
+  workflow_dispatch:
+
+# Izin membuat release
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # Ambil kode
+      - uses: actions/checkout@v4
+
+      # Siapkan Java
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Siapkan Gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # Compile APK
+      - name: Build release
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      # Cek tanda tangan
+      - name: Verifikasi tanda tangan
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$APK"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+
+      # Unggah ke Releases
+      - name: Publikasikan GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(basename "$APK" .apk | sed 's/.*_v//')
+          gh release create "v$VERSION" "$APK" --title "v$VERSION" --generate-notes --latest --target "$GITHUB_SHA"
