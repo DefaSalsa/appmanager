@@ -37,7 +37,7 @@ jobs:
       - name: Unggah APK
         uses: actions/upload-artifact@v4
         with:
-          name: MAN_Keerom_App_Manager_apk
+          name: MAN_Keerom_App_Manager
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
