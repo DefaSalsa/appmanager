@@ -1,0 +1,63 @@
+/* Efek kaca air */
+:root {
+  --g-bg: rgba(15, 23, 42, .035);
+  --g-bar: rgba(255, 255, 255, .55);
+  --g-soft: rgba(15, 23, 42, .05);
+  --g-sheen: rgba(255, 255, 255, .6);
+  --g-hi: rgba(255, 255, 255, .9);
+  --g-bd: rgba(15, 23, 42, .12);
+  --g-sh: rgba(15, 23, 42, .14);
+  --orb: .38;
+}
+.dark {
+  --g-bg: rgba(255, 255, 255, .03);
+  --g-bar: rgba(0, 0, 0, .18);
+  --g-soft: rgba(255, 255, 255, .05);
+  --g-sheen: rgba(255, 255, 255, .07);
+  --g-hi: rgba(255, 255, 255, .20);
+  --g-bd: rgba(255, 255, 255, .14);
+  --g-sh: rgba(0, 0, 0, .6);
+  --orb: .55;
+}
+
+/* Bola warna di belakang kaca (dimatikan; hapus baris display:none untuk menyalakan) */
+.bg-orbs {
+  display: none;
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background: radial-gradient(40vmax 40vmax at 92% 38%, rgba(236, 72, 153, calc(var(--orb) * .6)), transparent 70%);
+}
+.bg-orbs::before, .bg-orbs::after { content: ""; position: absolute; width: 80vmax; height: 80vmax; border-radius: 50%; opacity: var(--orb); }
+.bg-orbs::before { top: -30vmax; left: -35vmax; background: radial-gradient(circle, var(--brand, #0F766E) 0%, transparent 65%); }
+.bg-orbs::after { right: -40vmax; bottom: -30vmax; background: radial-gradient(circle, #06b6d4 0%, #8b5cf6 40%, transparent 68%); }
+
+/* Kaca */
+.glass, .glass-bar, .glass-btn, .glass-soft {
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+.glass {
+  background: linear-gradient(135deg, var(--g-sheen), transparent 50%), var(--g-bg);
+  border: 1px solid var(--g-bd);
+  box-shadow: inset 0 1px 0 var(--g-hi), 0 10px 30px -12px var(--g-sh);
+}
+.glass-bar {
+  background: var(--g-bar);
+  border-bottom: 1px solid var(--g-bd);
+  box-shadow: inset 0 -1px 0 var(--g-hi);
+}
+.glass-btn {
+  background: var(--g-soft);
+  border: 1px solid var(--g-bd);
+  box-shadow: inset 0 1px 0 var(--g-hi);
+}
+.glass-btn:active { transform: scale(.98); }
+.glass-soft {
+  background: var(--g-soft);
+  box-shadow: inset 0 0 0 1px var(--g-bd), inset 0 1px 0 var(--g-hi);
+}
+.brand { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 16px -6px var(--brand, #0F766E); }
+
+/* Cadangan tanpa blur */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-bar, .glass-btn, .glass-soft { background: var(--g-bar); }
+}
