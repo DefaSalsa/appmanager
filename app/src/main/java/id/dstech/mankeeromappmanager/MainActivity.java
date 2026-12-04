@@ -2,11 +2,15 @@
 package id.dstech.mankeeromappmanager;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -41,7 +45,10 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.io.ByteArrayInputStream;
 import java.security.MessageDigest;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.concurrent.ExecutorService;
@@ -224,6 +231,58 @@ public class MainActivity extends Activity {
         return s.replaceAll("[^A-Za-z0-9._-]", "_");
     }
 
+    // Flag untuk membaca tanda tangan
+    @SuppressWarnings("deprecation")
+    private static int signFlags() {
+        return Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+    }
+
+    // Sidik jari sertifikat dan nama penandatangan: {sha256, nama}
+    @SuppressWarnings("deprecation")
+    private static String[] signerOf(PackageInfo p) {
+        try {
+            Signature[] sigs = null;
+            if (Build.VERSION.SDK_INT >= 28) {
+                if (p.signingInfo != null) sigs = p.signingInfo.getApkContentsSigners();
+            } else {
+                sigs = p.signatures;
+            }
+            if (sigs == null || sigs.length == 0) return null;
+            byte[] der = sigs[0].toByteArray();
+            StringBuilder b = new StringBuilder();
+            for (byte x : MessageDigest.getInstance("SHA-256").digest(der)) b.append(String.format("%02x", x));
+            String name = "";
+            String dn = "";
+            long from = 0, to = 0;
+            try {
+                X509Certificate c = (X509Certificate) CertificateFactory.getInstance("X.509")
+                        .generateCertificate(new ByteArrayInputStream(der));
+                dn = c.getSubjectX500Principal().getName();
+                from = c.getNotBefore().getTime();
+                to = c.getNotAfter().getTime();
+                Matcher m = Pattern.compile("(?:^|,)CN=([^,]+)").matcher(dn);
+                name = m.find() ? m.group(1) : dn;
+            } catch (Exception ignored) {
+            }
+            return new String[]{b.toString(), name, dn, String.valueOf(from), String.valueOf(to)};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // Sidik jari SHA-256 berkas
+    private static String sha256(File f) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
+        }
+        StringBuilder b = new StringBuilder();
+        for (byte x : md.digest()) b.append(String.format("%02x", x));
+        return b.toString();
+    }
+
     // Kunci cache dari link
     private static String hashOf(String s) throws Exception {
         byte[] d = MessageDigest.getInstance("SHA-1").digest(s.getBytes("UTF-8"));
@@ -265,7 +324,7 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject(saved);
                 File f = new File(dir, safeName(o.optString("package")) + ".apk");
                 boolean same = total > 0 && o.optLong("size") == total && f.exists() && f.length() == total;
-                if (same || total <= 0) {
+                if ((same && o.has("signerDn")) || total <= 0) {
                     emitInspect(id, "ok", o, "");
                     return;
                 }
@@ -285,7 +344,7 @@ public class MainActivity extends Activity {
                 throw new IOException("Unduhan tidak lengkap");
             }
             PackageManager pm = getPackageManager();
-            PackageInfo info = pm.getPackageArchiveInfo(tmp.getAbsolutePath(), 0);
+            PackageInfo info = pm.getPackageArchiveInfo(tmp.getAbsolutePath(), PackageManager.GET_PERMISSIONS | signFlags());
             if (info == null || info.applicationInfo == null) {
                 tmp.delete();
                 throw new IOException("File bukan APK yang valid. Cek link, pastikan bisa diunduh langsung");
@@ -309,12 +368,25 @@ public class MainActivity extends Activity {
             File dest = new File(dir, safeName(info.packageName) + ".apk");
             dest.delete();
             if (!tmp.renameTo(dest)) throw new IOException("Gagal menyimpan APK");
+            String[] sg = signerOf(info);
+            JSONArray perms = new JSONArray();
+            if (info.requestedPermissions != null) {
+                for (String perm : info.requestedPermissions) perms.put(perm);
+            }
             JSONObject o = new JSONObject()
                     .put("label", label == null ? info.packageName : label.toString())
                     .put("package", info.packageName)
                     .put("versionName", info.versionName == null ? "" : info.versionName)
                     .put("versionCode", Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode)
                     .put("minSdk", ai.minSdkVersion)
+                    .put("targetSdk", ai.targetSdkVersion)
+                    .put("permissions", perms)
+                    .put("sha256", sha256(dest))
+                    .put("signer", sg == null ? "" : sg[0])
+                    .put("signerName", sg == null ? "" : sg[1])
+                    .put("signerDn", sg == null ? "" : sg[2])
+                    .put("signerFrom", sg == null ? 0 : Long.parseLong(sg[3]))
+                    .put("signerTo", sg == null ? 0 : Long.parseLong(sg[4]))
                     .put("size", dest.length())
                     .put("icon", icon);
             sp.edit().putString(key, o.toString()).apply();
@@ -370,7 +442,7 @@ public class MainActivity extends Activity {
                 do {
                     String q = "'" + id + "' in parents and trashed=false";
                     String u = "https://www.googleapis.com/drive/v3/files?q=" + URLEncoder.encode(q, "UTF-8")
-                            + "&fields=" + URLEncoder.encode("nextPageToken,files(id,name,size)", "UTF-8")
+                            + "&fields=" + URLEncoder.encode("nextPageToken,files(id,name,size,modifiedTime)", "UTF-8")
                             + "&pageSize=1000&key=" + URLEncoder.encode(BuildConfig.DRIVE_API_KEY, "UTF-8")
                             + (token.isEmpty() ? "" : "&pageToken=" + URLEncoder.encode(token, "UTF-8"));
                     JSONObject r = new JSONObject(httpText(u));
@@ -378,7 +450,8 @@ public class MainActivity extends Activity {
                     for (int i = 0; a != null && i < a.length(); i++) {
                         JSONObject f = a.getJSONObject(i);
                         if (f.optString("name").toLowerCase().endsWith(".apk")) {
-                            files.put(new JSONObject().put("id", f.getString("id")).put("name", f.getString("name")));
+                            files.put(new JSONObject().put("id", f.getString("id")).put("name", f.getString("name"))
+                                    .put("modified", f.optString("modifiedTime")));
                         }
                     }
                     token = r.optString("nextPageToken", "");
@@ -457,6 +530,52 @@ public class MainActivity extends Activity {
             } catch (PackageManager.NameNotFoundException e) {
                 return "";
             }
+        }
+
+        // Waktu pasang pertama dan pembaruan terakhir (ms)
+        @JavascriptInterface
+        public String installedTimes(String pkg) {
+            try {
+                PackageInfo p = getPackageManager().getPackageInfo(pkg, 0);
+                return new JSONObject().put("first", p.firstInstallTime).put("last", p.lastUpdateTime).toString();
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        // Sidik jari tanda tangan aplikasi terpasang
+        @JavascriptInterface
+        public String installedSigner(String pkg) {
+            try {
+                String[] sg = signerOf(getPackageManager().getPackageInfo(pkg, signFlags()));
+                return sg == null ? "" : sg[0];
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        // Ukuran APK terpasang (byte)
+        @JavascriptInterface
+        public long installedSize(String pkg) {
+            try {
+                ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
+                long t = new File(ai.sourceDir).length();
+                if (ai.splitSourceDirs != null) {
+                    for (String d : ai.splitSourceDirs) t += new File(d).length();
+                }
+                return t;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+
+        // Salin teks ke clipboard
+        @JavascriptInterface
+        public void copyText(String text) {
+            runOnUiThread(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("MAN Keerom App Manager", text));
+            });
         }
 
         // Kode versi terpasang
