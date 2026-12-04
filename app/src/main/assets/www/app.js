@@ -3,7 +3,7 @@
   'use strict';
   // Mock untuk browser
   const native = window.Android || {
-    config: () => JSON.stringify({ appName: 'MAN Keerom App Manager', school: 'MAN Keerom', driveFolder: true, accentLight: '#0F766E', accentDark: '#2563EB', sdkInt: 30, iconBg: 'transparent', packageName: 'id.dstech.mankeeromappmanager', versionName: '1.0' }),
+    config: () => JSON.stringify({ appName: 'MAN Keerom App Manager', school: 'MAN Keerom', driveFolder: true, accentLight: '#0F766E', accentDark: '#2563EB', sdkInt: 30, packageName: 'id.dstech.mankeeromappmanager', versionName: '1.0' }),
     isDark: () => matchMedia('(prefers-color-scheme: dark)').matches,
     installedVersion: () => '', installedTimes: () => '', installedSigner: () => '', installedSize: () => 0, copyText: (t) => navigator.clipboard && navigator.clipboard.writeText(t), installedVersionCode: () => 0, installedMinSdk: () => 0, appIcon: () => '', inspectApk: () => {}, listDriveFolder: () => {}, downloadAndInstall: () => {}, openApp: () => {}, openUrl: (u) => window.open(u)
   };
@@ -168,12 +168,57 @@
     return o;
   }
   const copyBtn = (v) => `<button class="copy" data-copy="${esc(v)}" aria-label="Salin"><i class="fa-regular fa-copy"></i></button>`;
-  // Nama izin yang mudah dibaca
-  const PERM = [[/INTERNET/, 'Internet'], [/CAMERA/, 'Kamera'], [/RECORD_AUDIO/, 'Mikrofon'], [/LOCATION/, 'Lokasi'], [/CONTACTS/, 'Kontak'], [/CALENDAR/, 'Kalender'], [/EXTERNAL_STORAGE|READ_MEDIA/, 'Penyimpanan'], [/PHONE_STATE|CALL_PHONE|PHONE_NUMBERS/, 'Telepon'], [/SMS/, 'SMS'], [/POST_NOTIFICATIONS/, 'Notifikasi'], [/REQUEST_INSTALL_PACKAGES/, 'Pasang aplikasi'], [/BLUETOOTH/, 'Bluetooth'], [/NFC/, 'NFC'], [/BODY_SENSORS|ACTIVITY_RECOGNITION/, 'Sensor tubuh']];
+  // Nama izin dalam bahasa Indonesia: satu izin satu chip (tanpa digabung)
+  const PERM_ID = {
+    INTERNET: 'Internet', ACCESS_NETWORK_STATE: 'Lihat status jaringan', ACCESS_WIFI_STATE: 'Lihat status Wi-Fi',
+    CHANGE_WIFI_STATE: 'Ubah status Wi-Fi', CHANGE_NETWORK_STATE: 'Ubah status jaringan', CHANGE_WIFI_MULTICAST_STATE: 'Wi-Fi multicast',
+    NEARBY_WIFI_DEVICES: 'Perangkat Wi-Fi terdekat', CAMERA: 'Kamera', FLASHLIGHT: 'Senter', RECORD_AUDIO: 'Rekam suara',
+    MODIFY_AUDIO_SETTINGS: 'Ubah pengaturan audio',
+    READ_EXTERNAL_STORAGE: 'Baca penyimpanan', WRITE_EXTERNAL_STORAGE: 'Tulis penyimpanan', MANAGE_EXTERNAL_STORAGE: 'Kelola semua file',
+    READ_MEDIA_IMAGES: 'Baca foto', READ_MEDIA_VIDEO: 'Baca video', READ_MEDIA_AUDIO: 'Baca audio',
+    READ_MEDIA_VISUAL_USER_SELECTED: 'Baca foto/video pilihan', ACCESS_MEDIA_LOCATION: 'Lokasi di media',
+    ACCESS_FINE_LOCATION: 'Lokasi tepat', ACCESS_COARSE_LOCATION: 'Lokasi perkiraan', ACCESS_BACKGROUND_LOCATION: 'Lokasi di latar belakang',
+    READ_CONTACTS: 'Baca kontak', WRITE_CONTACTS: 'Ubah kontak', GET_ACCOUNTS: 'Baca akun',
+    READ_CALENDAR: 'Baca kalender', WRITE_CALENDAR: 'Ubah kalender',
+    READ_PHONE_STATE: 'Baca status telepon', READ_PHONE_NUMBERS: 'Baca nomor telepon', CALL_PHONE: 'Melakukan panggilan',
+    READ_CALL_LOG: 'Baca riwayat panggilan', WRITE_CALL_LOG: 'Ubah riwayat panggilan', ANSWER_PHONE_CALLS: 'Jawab panggilan',
+    READ_SMS: 'Baca SMS', SEND_SMS: 'Kirim SMS', RECEIVE_SMS: 'Terima SMS', RECEIVE_MMS: 'Terima MMS', RECEIVE_WAP_PUSH: 'Terima WAP push',
+    POST_NOTIFICATIONS: 'Kirim notifikasi', USE_FULL_SCREEN_INTENT: 'Notifikasi layar penuh',
+    REQUEST_INSTALL_PACKAGES: 'Pasang aplikasi', REQUEST_DELETE_PACKAGES: 'Hapus aplikasi', QUERY_ALL_PACKAGES: 'Lihat semua aplikasi',
+    BLUETOOTH: 'Bluetooth', BLUETOOTH_ADMIN: 'Kelola Bluetooth', BLUETOOTH_CONNECT: 'Sambung ke Bluetooth',
+    BLUETOOTH_SCAN: 'Cari perangkat Bluetooth', BLUETOOTH_ADVERTISE: 'Siarkan Bluetooth', NFC: 'NFC',
+    VIBRATE: 'Getar', WAKE_LOCK: 'Cegah HP tidur', RECEIVE_BOOT_COMPLETED: 'Jalan saat HP menyala',
+    FOREGROUND_SERVICE: 'Layanan latar depan', SCHEDULE_EXACT_ALARM: 'Alarm tepat waktu', USE_EXACT_ALARM: 'Alarm tepat waktu (otomatis)',
+    SYSTEM_ALERT_WINDOW: 'Tampil di atas aplikasi lain', WRITE_SETTINGS: 'Ubah pengaturan sistem',
+    BODY_SENSORS: 'Sensor tubuh', ACTIVITY_RECOGNITION: 'Aktivitas fisik', USE_BIOMETRIC: 'Biometrik', USE_FINGERPRINT: 'Sidik jari',
+    REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: 'Abaikan penghemat baterai', DISABLE_KEYGUARD: 'Nonaktifkan kunci layar',
+    EXPAND_STATUS_BAR: 'Buka bilah status', INSTALL_SHORTCUT: 'Pasang pintasan', SET_WALLPAPER: 'Ubah wallpaper',
+    BROADCAST_STICKY: 'Siaran sticky', CHANGE_CONFIGURATION: 'Ubah konfigurasi', READ_SYNC_SETTINGS: 'Baca pengaturan sinkron',
+    WRITE_SYNC_SETTINGS: 'Ubah pengaturan sinkron', BILLING: 'Pembelian dalam aplikasi', AD_ID: 'ID iklan',
+    FOREGROUND_SERVICE_DATA_SYNC: 'Layanan latar depan: sinkron data', FOREGROUND_SERVICE_LOCATION: 'Layanan latar depan: lokasi',
+    FOREGROUND_SERVICE_MEDIA_PLAYBACK: 'Layanan latar depan: pemutar media', FOREGROUND_SERVICE_CAMERA: 'Layanan latar depan: kamera',
+    FOREGROUND_SERVICE_MICROPHONE: 'Layanan latar depan: mikrofon', FOREGROUND_SERVICE_PHONE_CALL: 'Layanan latar depan: panggilan',
+    FOREGROUND_SERVICE_CONNECTED_DEVICE: 'Layanan latar depan: perangkat terhubung', FOREGROUND_SERVICE_SPECIAL_USE: 'Layanan latar depan: khusus',
+    FOREGROUND_SERVICE_REMOTE_MESSAGING: 'Layanan latar depan: pesan jarak jauh', FOREGROUND_SERVICE_HEALTH: 'Layanan latar depan: kesehatan',
+    FOREGROUND_SERVICE_MEDIA_PROJECTION: 'Layanan latar depan: rekam layar', FOREGROUND_SERVICE_MEDIA_PROCESSING: 'Layanan latar depan: olah media',
+    FOREGROUND_SERVICE_SYSTEM_EXEMPTED: 'Layanan latar depan: sistem'
+  };
   function permLabels(list) {
-    const set = new Set();
-    list.forEach((p) => { const hit = PERM.find((x) => x[0].test(p)); if (hit) set.add(hit[1]); });
-    return [...set];
+    const seenP = new Set(), out = [];
+    list.forEach((p) => {
+      const full = String(p);
+      if (seenP.has(full)) return;
+      seenP.add(full);
+      const last = full.split('.').pop();
+      let name = PERM_ID[last];
+      if (full === 'com.google.android.c2dm.permission.RECEIVE') name = 'Terima notifikasi push';
+      if (!name) {
+        const raw = last.replace(/_/g, ' ').toLowerCase();
+        name = raw.charAt(0).toUpperCase() + raw.slice(1);
+      }
+      out.push(name);
+    });
+    return out;
   }
   // Kartu aplikasi
   function card(app, i) {
@@ -213,7 +258,7 @@
           ${dt('Pertama dipasang', t.first ? fmtDate(t.first) : '')}
           ${dt('SHA-256 APK', app.sha256 ? `<span class="mono">${esc(app.sha256)}</span>${copyBtn(app.sha256)}` : '')}
         </dl>
-        ${(app.permissions || []).length ? `<p class="detail-h">Izin (${app.permissions.length})</p><div class="chips">${labels.map((l) => `<span class="chip">${esc(l)}</span>`).join('')}${app.permissions.length > labels.length ? `<span class="chip chip-dim">+ lainnya</span>` : ''}</div>` : ''}
+        ${(app.permissions || []).length ? `<p class="detail-h">Izin (${labels.length})</p><div class="chips">${labels.map((l) => `<span class="chip">${esc(l)}</span>`).join('')}</div>` : ''}
         ${r && r.notes ? `<p class="detail-h">Catatan rilis</p><p class="notes">${esc(r.notes)}</p>` : ''}
       </details>`;
     return `<article class="card">
@@ -258,19 +303,49 @@
   }
   // Kartu yang sudah pernah muncul (animasi masuk hanya sekali)
   const seen = new Set();
-  // Gambar ulang daftar
+  const cardCache = new Map();
+  // Gambar ulang daftar: hanya kartu yang berubah yang diganti
   function render() {
     const q = $('search').value.trim().toLowerCase();
-    const html = order().map((i) => ((apps[i].name || '').toLowerCase().includes(q) ? card(apps[i], i) : '')).join('');
-    $('list').innerHTML = html || `<div class="empty glass"><div class="empty-ico"><i class="fa-solid ${busy ? 'fa-spinner fa-spin' : (q ? 'fa-magnifying-glass' : 'fa-box-open')}"></i></div><p class="empty-t">${busy ? 'Memuat daftar aplikasi…' : (q ? 'Tidak ditemukan' : 'Belum ada aplikasi')}</p><p class="empty-s">${busy ? 'Mohon tunggu sebentar' : (q ? 'Coba kata kunci lain' : 'Tambahkan APK ke folder Drive, lalu tekan tombol muat ulang')}</p></div>`;
-    let k = 0;
-    $('list').querySelectorAll('.card').forEach((c) => {
-      const key = (c.querySelector('h2') || {}).textContent || String(k);
-      if (seen.has(key)) return;
-      seen.add(key);
-      c.style.animationDelay = Math.min(k++ * 60, 420) + 'ms';
-      c.classList.add('enter');
+    const list = $('list');
+    const entries = order().filter((i) => (apps[i].name || '').toLowerCase().includes(q)).map((i) => ({ key: apps[i].url || apps[i].package || String(i), html: card(apps[i], i).trim() }));
+    if (!entries.length) {
+      cardCache.clear();
+      list.innerHTML = `<div class="empty glass"><div class="empty-ico"><i class="fa-solid ${busy ? 'fa-spinner fa-spin' : (q ? 'fa-magnifying-glass' : 'fa-box-open')}"></i></div><p class="empty-t">${busy ? 'Memuat daftar aplikasi…' : (q ? 'Tidak ditemukan' : 'Belum ada aplikasi')}</p><p class="empty-s">${busy ? 'Mohon tunggu sebentar' : (q ? 'Coba kata kunci lain' : 'Tambahkan APK ke folder Drive, lalu tekan tombol muat ulang')}</p></div>`;
+      return;
+    }
+    const tpl = document.createElement('template');
+    const used = new Set();
+    const live = new Set();
+    let prev = null, k = 0;
+    entries.forEach(({ key, html }) => {
+      live.add(key);
+      const rec = cardCache.get(key);
+      let el;
+      if (rec && rec.html === html && rec.el.parentNode === list) {
+        el = rec.el;
+      } else {
+        tpl.innerHTML = html;
+        el = tpl.content.firstElementChild;
+        if (rec) {
+          const od = rec.el.querySelector('.detail'), nd = el.querySelector('.detail');
+          if (od && nd && od.open) { nd.open = true; nd.classList.add('static'); }
+          if (rec.el.parentNode === list) list.removeChild(rec.el);
+        }
+        if (!seen.has(key)) {
+          seen.add(key);
+          el.style.animationDelay = Math.min(k++ * 60, 300) + 'ms';
+          el.classList.add('enter');
+        }
+        cardCache.set(key, { html, el });
+      }
+      used.add(el);
+      const ref = prev ? prev.nextElementSibling : list.firstElementChild;
+      if (ref !== el) list.insertBefore(el, ref);
+      prev = el;
     });
+    [...list.children].forEach((c) => { if (!used.has(c)) c.remove(); });
+    [...cardCache.keys()].forEach((key) => { if (!live.has(key)) cardCache.delete(key); });
   }
   // Tampilkan pesan
   function notice(text) {
@@ -310,6 +385,7 @@
     if (!sm) return;
     e.preventDefault();
     const d = sm.parentElement;
+    d.classList.remove('static');
     if (d._anim) { d._anim.cancel(); d._anim = null; }
     const closing = d.open;
     const from = d.offsetHeight;
@@ -395,7 +471,6 @@
   $('subtitle').textContent = cfg.school + ' · v' + cfg.versionName;
   applyTheme();
   markSort();
-  $('logo').style.backgroundColor = cfg.iconBg;
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   refresh();
 })();
