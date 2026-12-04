@@ -1,0 +1,43 @@
+# Build APK (hasil di tab Actions, tanpa release)
+name: Build APK
+# Pemicu build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'logo/**']
+  workflow_dispatch:
+# Izin baca saja
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Ambil kode
+      - uses: actions/checkout@v4
+      # Siapkan Java
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # Siapkan Gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      # Compile APK
+      - name: Build release
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+      # Cek tanda tangan
+      - name: Verifikasi tanda tangan
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$APK" | tee cert.txt
+      # Unggah sebagai artifact
+      - name: Unggah APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAN_Keerom_App_Manager_apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
