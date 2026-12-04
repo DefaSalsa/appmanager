@@ -9,30 +9,33 @@
   <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="glass.css">
 </head>
-<body class="bg-white text-slate-900 dark:bg-black dark:text-slate-100 min-h-screen select-none">
-  <!-- Latar bola warna -->
-  <div class="bg-orbs" aria-hidden="true"></div>
+<body class="min-h-screen select-none">
   <!-- Header dan pencarian -->
-  <header class="glass-bar sticky top-0 z-10 px-4 pt-4 pb-3">
-    <div class="mx-auto max-w-6xl">
+  <header class="hdr">
     <div class="flex items-center gap-3">
-      <img id="logo" src="logo.png" alt="" class="size-11 rounded-2xl object-contain">
+      <img id="logo" src="logo.png" alt="" class="hdr-logo">
       <div class="min-w-0 flex-1">
         <h1 id="title" class="truncate text-base font-bold"></h1>
-        <p id="subtitle" class="truncate text-xs text-slate-500 dark:text-slate-400"></p>
+        <p id="subtitle" class="sub truncate text-xs"></p>
       </div>
-      <button id="refresh" aria-label="Muat ulang" class="size-11 rounded-full active:bg-slate-200 dark:active:bg-slate-800"><i class="fa-solid fa-rotate"></i></button>
+      <button id="refresh" aria-label="Muat ulang" class="hdr-btn glass-btn"><i class="fa-solid fa-rotate"></i></button>
     </div>
-    <label class="mt-3 flex items-center gap-2 glass rounded-xl px-3">
-      <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
-      <input id="search" type="search" placeholder="Cari aplikasi" class="w-full bg-transparent py-2.5 text-sm outline-none">
+    <label class="search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input id="search" type="search" placeholder="Cari aplikasi" class="w-full bg-transparent py-3 outline-none">
     </label>
+    <div id="sort" class="sort">
+      <button data-sort="name">Nama</button>
+      <button data-sort="new">Terbaru</button>
+      <button data-sort="update">Perlu update</button>
     </div>
   </header>
+  <!-- Pesan singkat -->
+  <div id="toast" class="toast"></div>
   <!-- Pesan peringatan -->
-  <p id="notice" class="mx-auto mb-3 w-[calc(100%-2rem)] max-w-6xl hidden rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"></p>
+  <p id="notice" class="notice mx-auto hidden w-[calc(100%-2rem)] max-w-6xl text-sm"></p>
   <!-- Daftar aplikasi -->
-  <main id="list" class="mx-auto grid max-w-[74rem] grid-cols-1 gap-3 px-4 pb-8 md:grid-cols-2 lg:grid-cols-3"></main>
+  <main id="list" class="mx-auto grid max-w-[74rem] grid-cols-1 px-4 md:grid-cols-2 lg:grid-cols-3"></main>
   <!-- Logika aplikasi -->
   <script src="app.js"></script>
 </body>
