@@ -304,6 +304,27 @@
     render();
     native.downloadAndInstall(app.package, app.release.url, app.package);
   });
+  // Buka/tutup detail dengan animasi tinggi
+  document.addEventListener('click', (e) => {
+    const sm = e.target.closest('.detail > summary');
+    if (!sm) return;
+    e.preventDefault();
+    const d = sm.parentElement;
+    if (d._anim) { d._anim.cancel(); d._anim = null; }
+    const closing = d.open;
+    const from = d.offsetHeight;
+    d.style.overflow = 'hidden';
+    if (closing) d.classList.add('closing'); else d.open = true;
+    const to = closing ? sm.offsetHeight : d.offsetHeight;
+    const done = () => {
+      d._anim = null; d.style.overflow = '';
+      if (closing) { d.open = false; d.classList.remove('closing'); }
+    };
+    if (!d.animate) return done();
+    d._anim = d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: closing ? 260 : 380, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    d._anim.onfinish = done;
+    d._anim.oncancel = () => { d.style.overflow = ''; };
+  });
   // Logo gagal dimuat
   document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
   // Logo berhasil dimuat
