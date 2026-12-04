@@ -256,11 +256,21 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
   }
+  // Kartu yang sudah pernah muncul (animasi masuk hanya sekali)
+  const seen = new Set();
   // Gambar ulang daftar
   function render() {
     const q = $('search').value.trim().toLowerCase();
     const html = order().map((i) => ((apps[i].name || '').toLowerCase().includes(q) ? card(apps[i], i) : '')).join('');
     $('list').innerHTML = html || `<div class="empty glass"><div class="empty-ico"><i class="fa-solid ${busy ? 'fa-spinner fa-spin' : (q ? 'fa-magnifying-glass' : 'fa-box-open')}"></i></div><p class="empty-t">${busy ? 'Memuat daftar aplikasi…' : (q ? 'Tidak ditemukan' : 'Belum ada aplikasi')}</p><p class="empty-s">${busy ? 'Mohon tunggu sebentar' : (q ? 'Coba kata kunci lain' : 'Tambahkan APK ke folder Drive, lalu tekan tombol muat ulang')}</p></div>`;
+    let k = 0;
+    $('list').querySelectorAll('.card').forEach((c) => {
+      const key = (c.querySelector('h2') || {}).textContent || String(k);
+      if (seen.has(key)) return;
+      seen.add(key);
+      c.style.animationDelay = Math.min(k++ * 60, 420) + 'ms';
+      c.classList.add('enter');
+    });
   }
   // Tampilkan pesan
   function notice(text) {
@@ -271,7 +281,7 @@
   // Muat ulang data
   async function refresh() {
     if (busy) return;
-    busy = true; notice(''); render();
+    busy = true; notice(''); seen.clear(); render();
     $('refresh').firstElementChild.classList.add('fa-spin');
     try {
       apps = await loadCatalog();
