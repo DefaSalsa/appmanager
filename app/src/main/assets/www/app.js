@@ -5,7 +5,7 @@
   const native = window.Android || {
     config: () => JSON.stringify({ appName: 'MAN Keerom App Manager', school: 'MAN Keerom', driveFolder: true, accentLight: '#0F766E', accentDark: '#2563EB', sdkInt: 30, iconBg: 'transparent', packageName: 'id.dstech.mankeeromappmanager', versionName: '1.0' }),
     isDark: () => matchMedia('(prefers-color-scheme: dark)').matches,
-    installedVersion: () => '', installedVersionCode: () => 0, installedMinSdk: () => 0, appIcon: () => '', inspectApk: () => {}, listDriveFolder: () => {}, downloadAndInstall: () => {}, openApp: () => {}, openUrl: (u) => window.open(u)
+    installedVersion: () => '', installedTimes: () => '', installedSigner: () => '', installedSize: () => 0, copyText: (t) => navigator.clipboard && navigator.clipboard.writeText(t), installedVersionCode: () => 0, installedMinSdk: () => 0, appIcon: () => '', inspectApk: () => {}, listDriveFolder: () => {}, downloadAndInstall: () => {}, openApp: () => {}, openUrl: (u) => window.open(u)
   };
   const cfg = JSON.parse(native.config());
   const $ = (id) => document.getElementById(id);
@@ -54,7 +54,7 @@
     let list;
     try {
       const files = await listFolder();
-      list = files.sort((a, b) => a.name.localeCompare(b.name)).map((f) => ({ url: 'https://drive.google.com/file/d/' + f.id + '/view', fileName: f.name }));
+      list = files.sort((a, b) => a.name.localeCompare(b.name)).map((f) => ({ url: 'https://drive.google.com/file/d/' + f.id + '/view', fileName: f.name, modified: f.modified || '' }));
       store.set('folder', list);
     } catch (e) {
       list = store.get('folder') || [];
@@ -94,6 +94,14 @@
     app.minSdk = m.minSdk || i.minSdk;
     app.size = m.size || i.size;
     app.iconData = i.icon;
+    app.targetSdk = i.targetSdk || 0;
+    app.permissions = i.permissions || [];
+    app.sha256 = i.sha256 || '';
+    app.signer = i.signer || '';
+    app.signerName = i.signerName || '';
+    app.signerDn = i.signerDn || '';
+    app.signerFrom = i.signerFrom || 0;
+    app.signerTo = i.signerTo || 0;
   }
 
   // Muat info rilis
@@ -133,20 +141,51 @@
     if (!(app.package in icons)) icons[app.package] = native.appIcon(app.package);
     const src = icons[app.package] || app.iconData || logoUrl(app.logo);
     const letter = esc(Array.from(app.name || '?')[0].toUpperCase());
-    return `<div class="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl glass-soft text-xl font-bold"><span>${letter}</span>${src ? `<img src="${esc(src)}" alt="" class="absolute inset-0 size-full object-contain">` : ''}</div>`;
+    return `<div class="icon-tile glass-soft"><span>${letter}</span>${src ? `<img src="${esc(src)}" alt="" class="absolute inset-0 size-full object-contain">` : ''}</div>`;
   }
-
+  // Format tanggal
+  const fmtDate = (v) => {
+    const d = new Date(v);
+    return isNaN(d) ? '' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  // Info aplikasi terpasang (cache, dihapus saat kembali ke app)
+  const inst = {};
+  function instInfo(pkg) {
+    if (!(pkg in inst)) {
+      let t = {};
+      try { t = JSON.parse(native.installedTimes(pkg) || '{}'); } catch (e) {}
+      inst[pkg] = { times: t, signer: native.installedSigner(pkg) || '', size: Number(native.installedSize(pkg)) || 0 };
+    }
+    return inst[pkg];
+  }
+  // Pecah identitas sertifikat (CN, OU, O, L, ST, C)
+  function parseDn(dn) {
+    const o = {};
+    String(dn || '').split(/,(?=\s*[A-Za-z]+=)/).forEach((p) => {
+      const k = p.indexOf('=');
+      if (k > 0) o[p.slice(0, k).trim().toUpperCase()] = p.slice(k + 1).trim().replace(/\\(.)/g, '$1');
+    });
+    return o;
+  }
+  const copyBtn = (v) => `<button class="copy" data-copy="${esc(v)}" aria-label="Salin"><i class="fa-regular fa-copy"></i></button>`;
+  // Nama izin yang mudah dibaca
+  const PERM = [[/INTERNET/, 'Internet'], [/CAMERA/, 'Kamera'], [/RECORD_AUDIO/, 'Mikrofon'], [/LOCATION/, 'Lokasi'], [/CONTACTS/, 'Kontak'], [/CALENDAR/, 'Kalender'], [/EXTERNAL_STORAGE|READ_MEDIA/, 'Penyimpanan'], [/PHONE_STATE|CALL_PHONE|PHONE_NUMBERS/, 'Telepon'], [/SMS/, 'SMS'], [/POST_NOTIFICATIONS/, 'Notifikasi'], [/REQUEST_INSTALL_PACKAGES/, 'Pasang aplikasi'], [/BLUETOOTH/, 'Bluetooth'], [/NFC/, 'NFC'], [/BODY_SENSORS|ACTIVITY_RECOGNITION/, 'Sensor tubuh']];
+  function permLabels(list) {
+    const set = new Set();
+    list.forEach((p) => { const hit = PERM.find((x) => x[0].test(p)); if (hit) set.add(hit[1]); });
+    return [...set];
+  }
   // Kartu aplikasi
   function card(app, i) {
     const s = status(app), r = app.release, p = progress[app.package];
-    const badge = app.inspecting ? ['Membaca APK…', 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'] : { update: ['Update tersedia', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'], installed: ['Terpasang', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'], install: ['Belum terpasang', 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'], none: ['Tidak tersedia', 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'] }[s.kind];
-    const btn = (action, icon, label, main) => `<button data-action="${action}" data-i="${i}" class="flex-1 rounded-xl py-2.5 text-sm font-semibold ${main ? 'brand text-white' : 'glass-btn'}"><i class="fa-solid ${icon} mr-2"></i>${label}</button>`;
+    const badge = app.inspecting ? ['Membaca APK…', 't-no'] : { update: ['Update tersedia', 't-up'], installed: ['Terpasang', 't-ok'], install: ['Belum terpasang', 't-no'], none: ['Tidak tersedia', 't-no'] }[s.kind];
+    const btn = (action, icon, label, main) => `<button data-action="${action}" data-i="${i}" class="btn ${main ? 'brand btn-main' : 'glass-btn'}"><i class="fa-solid ${icon} mr-2"></i>${label}</button>`;
     const min = minSdkOf(app), unsupported = min > cfg.sdkInt;
     let actions = '';
     if (app.inspecting) {
       actions = '';
     } else if (p !== undefined) {
-      actions = `<div class="flex-1"><div class="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="brand h-full" style="width:${p}%"></div></div><p class="mt-1 text-center text-xs">Mengunduh ${p}%</p></div>`;
+      actions = `<div class="flex-1"><div class="bar"><div class="brand" style="width:${p}%"></div></div><p class="mt-2 text-center text-xs">Mengunduh ${p}%</p></div>`;
     } else if (unsupported) {
       if (s.have) actions += btn('open', 'fa-arrow-up-right-from-square', 'Buka');
     } else {
@@ -155,30 +194,74 @@
       if (s.have && app.package !== cfg.packageName) actions += btn('open', 'fa-arrow-up-right-from-square', 'Buka');
       if (s.kind === 'installed' && r) actions += btn('download', 'fa-rotate-right', 'Pasang ulang');
     }
-    return `<article class="flex min-w-0 flex-col glass rounded-2xl p-4">
-      <div class="flex gap-3">
+    const ii = s.have ? instInfo(app.package) : null;
+    const t = ii ? ii.times : {};
+    const sig = ii && ii.signer && app.signer ? (ii.signer === app.signer ? 'ok' : 'bad') : '';
+    const ver = s.have && r && s.kind === 'update' ? `${esc(s.have)} → ${esc(r.tag)}` : esc((s.have || (r && r.tag) || '-'));
+    const labels = permLabels(app.permissions || []);
+    const dt = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
+    const detail = app.inspecting ? '' : `<details class="detail"><summary>Detail lengkap</summary>
+        <dl>
+          ${dt('Package', esc(app.package) + copyBtn(app.package))}
+          ${dt('Ukuran terpasang (APK)', ii && ii.size ? (ii.size / 1048576).toFixed(1) + ' MB' : '')}
+          ${dt('Diunggah', app.modified ? fmtDate(app.modified) : '')}
+          ${dt('Diperbarui di HP', t.last ? fmtDate(t.last) : '')}
+          ${dt('Kode versi', s.have && s.kind === 'update' ? esc(native.installedVersionCode(app.package)) + ' → ' + esc(r.code) : esc(r && r.code ? r.code : ''))}
+          ${dt('Nama file', esc(app.fileName))}
+          ${dt('Android minimum', min ? esc(androidName(min)) : '')}
+          ${dt('Android target', app.targetSdk ? esc(androidName(app.targetSdk)) : '')}
+          ${dt('Pertama dipasang', t.first ? fmtDate(t.first) : '')}
+          ${dt('SHA-256 APK', app.sha256 ? `<span class="mono">${esc(app.sha256)}</span>${copyBtn(app.sha256)}` : '')}
+        </dl>
+        ${(app.permissions || []).length ? `<p class="detail-h">Izin (${app.permissions.length})</p><div class="chips">${labels.map((l) => `<span class="chip">${esc(l)}</span>`).join('')}${app.permissions.length > labels.length ? `<span class="chip chip-dim">+ lainnya</span>` : ''}</div>` : ''}
+        ${r && r.notes ? `<p class="detail-h">Catatan rilis</p><p class="notes">${esc(r.notes)}</p>` : ''}
+      </details>`;
+    return `<article class="card">
+      <div class="flex items-center gap-3">
         ${logo(app)}
         <div class="min-w-0 flex-1">
           <h2 class="truncate font-semibold">${esc(app.name || 'Aplikasi baru')}</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">${esc(app.description)}</p>
-          <span class="mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${badge[1]}">${badge[0]}</span>
+          ${app.description ? `<p class="desc">${esc(app.description)}</p>` : ''}
+          <span class="pill ${badge[1]}">${badge[0]}</span>
         </div>
       </div>
-      <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Terpasang: ${esc(s.have || '-')} · Terbaru: ${esc(r ? r.tag : '-')}${r && r.size ? ' · ' + (r.size / 1048576).toFixed(1) + ' MB' : ''}</p>
-      <p class="mt-1 text-xs ${unsupported ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}"><i class="fa-brands fa-android mr-1"></i>Minimal: ${min ? esc(androidName(min)) : 'belum diisi'}${unsupported ? ' · Perangkat ini tidak didukung' : ''}</p>
-      ${app.error ? `<p class="mt-1 text-xs text-rose-600 dark:text-rose-400">${esc(app.error)}</p>` : ''}
-      ${r && r.notes ? `<details class="mt-2 text-xs"><summary class="font-medium">Catatan rilis</summary><p class="mt-1 whitespace-pre-wrap break-words text-slate-600 dark:text-slate-300">${esc(r.notes)}</p></details>` : ''}
-      <div class="mt-auto flex gap-2 pt-3">${actions}</div>
+      <div class="info">
+        <span><i class="fa-solid fa-code-branch"></i>${ver}</span>
+        ${r && r.size ? `<span><i class="fa-solid fa-weight-hanging"></i>${(r.size / 1048576).toFixed(1)} MB</span>` : ''}
+        <span class="${unsupported ? 'bad' : ''}"><i class="fa-brands fa-android"></i>${min ? (ANDROID[min] || 'API ' + min) + '+' : '?'}</span>
+      </div>
+      ${sig === 'bad' ? `<p class="warn"><i class="fa-solid fa-triangle-exclamation"></i>Tanda tangan berbeda, tidak bisa update</p>` : ''}
+      ${unsupported ? `<p class="warn"><i class="fa-solid fa-triangle-exclamation"></i>Perangkat ini tidak didukung</p>` : ''}
+      ${app.error ? `<p class="warn">${esc(app.error)}</p>` : ''}
+      ${detail}
+      ${actions ? `<div class="mt-auto flex gap-2 pt-4">${actions}</div>` : ''}
     </article>`;
   }
-
+  // Urutan daftar
+  let sortBy = store.get('sort') || 'name';
+  function order() {
+    const idx = apps.map((_, i) => i);
+    const byName = (a, b) => (apps[a].name || '').localeCompare(apps[b].name || '');
+    if (sortBy === 'new') idx.sort((a, b) => (Date.parse(apps[b].modified) || 0) - (Date.parse(apps[a].modified) || 0) || byName(a, b));
+    else if (sortBy === 'update') idx.sort((a, b) => (status(apps[b]).kind === 'update') - (status(apps[a]).kind === 'update') || byName(a, b));
+    else idx.sort(byName);
+    return idx;
+  }
+  // Pesan singkat
+  let toastTimer;
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+  }
   // Gambar ulang daftar
   function render() {
     const q = $('search').value.trim().toLowerCase();
-    const html = apps.map((a, i) => ((a.name || '').toLowerCase().includes(q) ? card(a, i) : '')).join('');
-    $('list').innerHTML = html || `<p class="col-span-full py-16 text-center text-sm text-slate-500"><i class="fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-box-open'} mb-3 block text-3xl"></i>${busy ? 'Memuat…' : 'Belum ada aplikasi'}</p>`;
+    const html = order().map((i) => ((apps[i].name || '').toLowerCase().includes(q) ? card(apps[i], i) : '')).join('');
+    $('list').innerHTML = html || `<div class="empty glass"><div class="empty-ico"><i class="fa-solid ${busy ? 'fa-spinner fa-spin' : (q ? 'fa-magnifying-glass' : 'fa-box-open')}"></i></div><p class="empty-t">${busy ? 'Memuat daftar aplikasi…' : (q ? 'Tidak ditemukan' : 'Belum ada aplikasi')}</p><p class="empty-s">${busy ? 'Mohon tunggu sebentar' : (q ? 'Coba kata kunci lain' : 'Tambahkan APK ke folder Drive, lalu tekan tombol muat ulang')}</p></div>`;
   }
-
   // Tampilkan pesan
   function notice(text) {
     $('notice').textContent = text;
@@ -216,6 +299,26 @@
   // Logo berhasil dimuat
   document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') e.target.previousElementSibling?.matches('span') && (e.target.previousElementSibling.hidden = true); }, true);
   $('search').addEventListener('input', render);
+  // Tombol urutan
+  function markSort() {
+    document.querySelectorAll('#sort button').forEach((b) => b.classList.toggle('on', b.dataset.sort === sortBy));
+  }
+  $('sort').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sort]');
+    if (!b) return;
+    sortBy = b.dataset.sort;
+    store.set('sort', sortBy);
+    markSort();
+    render();
+  });
+  // Tombol salin
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-copy]');
+    if (!b) return;
+    e.preventDefault();
+    try { native.copyText(b.dataset.copy); } catch (err) {}
+    toast('Disalin');
+  });
   $('refresh').addEventListener('click', refresh);
 
   // Dipanggil dari Android
@@ -223,6 +326,7 @@
     applyTheme,
     onResume() {
       Object.keys(icons).forEach((k) => delete icons[k]);
+      Object.keys(inst).forEach((k) => delete inst[k]);
       render();
     },
     onFolder(d) {
@@ -259,6 +363,7 @@
   $('title').textContent = cfg.appName;
   $('subtitle').textContent = cfg.school + ' · v' + cfg.versionName;
   applyTheme();
+  markSort();
   $('logo').style.backgroundColor = cfg.iconBg;
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   refresh();
