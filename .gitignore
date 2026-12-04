@@ -1,0 +1,9 @@
+# File yang diabaikan Git
+.gradle/
+build/
+app/build/
+local.properties
+*.keystore
+*.jks
+*.p12
+node_modules/
