@@ -1,3 +1,8 @@
+import javax.imageio.ImageIO
+import java.awt.Graphics2D
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+
 // Konfigurasi modul app
 plugins { id 'com.android.application' }
 
@@ -41,16 +46,37 @@ def driveRaw = env('DRIVE_FOLDER', '').trim()
 def driveMatch = driveRaw =~ /(?:folders\/|[?&]id=)([\w-]+)/
 def driveFolderId = driveMatch.find() ? driveMatch.group(1) : driveRaw
 
-// Warna latar ikon
-def iconBg = env('ICON_BG_COLOR', 'transparent')
-def iconBgRes = iconBg.equalsIgnoreCase('transparent') ? '#00000000' : iconBg
-
 // Salin logo ke resource
 def genRes = rootProject.file('.gradle/branding/res')
 def logo = rootProject.file(env('LOGO_PATH', 'logo.png'))
 if (!logo.exists()) throw new GradleException("Logo tidak ditemukan: ${logo}")
 new File(genRes, 'drawable-nodpi').mkdirs()
 new File(genRes, 'drawable-nodpi/app_logo.png').bytes = logo.bytes
+
+// Ikon peluncur: lambang saja, dipotong rapat, tanpa lapisan latar
+def srcImg = ImageIO.read(logo)
+int iw = srcImg.width, ih = srcImg.height, bx0 = iw, by0 = ih, bx1 = -1, by1 = -1
+for (int y = 0; y < ih; y++) {
+    for (int x = 0; x < iw; x++) {
+        if (((srcImg.getRGB(x, y) >>> 24) & 0xff) > 8) {
+            if (x < bx0) bx0 = x
+            if (x > bx1) bx1 = x
+            if (y < by0) by0 = y
+            if (y > by1) by1 = y
+        }
+    }
+}
+if (bx1 < 0) { bx0 = 0; by0 = 0; bx1 = iw - 1; by1 = ih - 1 }
+int side = Math.max(bx1 - bx0 + 1, by1 - by0 + 1)
+int cx = (int) ((bx0 + bx1) / 2), cy = (int) ((by0 + by1) / 2)
+int outSize = 512, pad = 12
+BufferedImage iconImg = new BufferedImage(outSize, outSize, BufferedImage.TYPE_INT_ARGB)
+Graphics2D g2 = iconImg.createGraphics()
+g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+g2.drawImage(srcImg, pad, pad, outSize - pad, outSize - pad, cx - (int) (side / 2), cy - (int) (side / 2), cx - (int) (side / 2) + side, cy - (int) (side / 2) + side, null)
+g2.dispose()
+ImageIO.write(iconImg, 'png', new File(genRes, 'drawable-nodpi/app_icon.png'))
 
 def genAssets = rootProject.file('.gradle/branding/assets')
 new File(genAssets, 'www').mkdirs()
@@ -74,8 +100,6 @@ android {
         versionName vName
 
         resValue 'string', 'app_name', env('APP_NAME', 'MAN Keerom App Manager')
-        resValue 'color', 'icon_bg', iconBgRes
-        buildConfigField 'String', 'ICON_BG', quoted(iconBg)
         resValue 'color', 'accent_light', accentLight
         resValue 'color', 'accent_dark', accentDark
         resValue 'color', 'bar_light', env('STATUS_BAR_LIGHT', '#FFFFFF')
