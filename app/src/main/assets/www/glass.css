@@ -240,7 +240,6 @@ details summary { cursor: pointer; }
 .card { transition: transform .2s ease, box-shadow .2s ease; }
 .card:active { transform: scale(.985); }
 .t-up::before { animation: pulse 1.8s ease-in-out infinite; }
-.detail[open] > dl, .detail[open] > .detail-h, .detail[open] > .chips, .detail[open] > .notes { animation: expand .28s ease both; }
 .sort button { transition: background-color .2s, color .2s, transform .15s; }
 .sort button:active { transform: scale(.94); }
 .bar > div {
@@ -250,6 +249,76 @@ details summary { cursor: pointer; }
 }
 .copy { transition: transform .15s ease; }
 .fa-spin { animation-duration: .9s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Detail lengkap: buka/tutup halus */
+.detail { overflow: hidden; }
+.detail summary { transition: background-color .2s, transform .15s; }
+.detail summary:active { transform: scale(.98); }
+.detail summary::after { transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.detail.closing summary::after { transform: none; }
+@keyframes item { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+.detail[open]:not(.closing) dl > * { animation: item .35s cubic-bezier(.2, .8, .2, 1) backwards; }
+.detail[open]:not(.closing) .detail-h, .detail[open]:not(.closing) .notes { animation: expand .35s ease .25s backwards; }
+.detail[open]:not(.closing) .chip { animation: pop .3s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.detail[open]:not(.closing) dl > :nth-child(1) { animation-delay: 82ms; }
+.detail[open]:not(.closing) dl > :nth-child(2) { animation-delay: 104ms; }
+.detail[open]:not(.closing) dl > :nth-child(3) { animation-delay: 126ms; }
+.detail[open]:not(.closing) dl > :nth-child(4) { animation-delay: 148ms; }
+.detail[open]:not(.closing) dl > :nth-child(5) { animation-delay: 170ms; }
+.detail[open]:not(.closing) dl > :nth-child(6) { animation-delay: 192ms; }
+.detail[open]:not(.closing) dl > :nth-child(7) { animation-delay: 214ms; }
+.detail[open]:not(.closing) dl > :nth-child(8) { animation-delay: 236ms; }
+.detail[open]:not(.closing) dl > :nth-child(9) { animation-delay: 258ms; }
+.detail[open]:not(.closing) dl > :nth-child(10) { animation-delay: 280ms; }
+.detail[open]:not(.closing) dl > :nth-child(11) { animation-delay: 302ms; }
+.detail[open]:not(.closing) dl > :nth-child(12) { animation-delay: 324ms; }
+.detail[open]:not(.closing) dl > :nth-child(13) { animation-delay: 346ms; }
+.detail[open]:not(.closing) dl > :nth-child(14) { animation-delay: 368ms; }
+.detail[open]:not(.closing) dl > :nth-child(15) { animation-delay: 390ms; }
+.detail[open]:not(.closing) dl > :nth-child(16) { animation-delay: 412ms; }
+.detail[open]:not(.closing) dl > :nth-child(17) { animation-delay: 434ms; }
+.detail[open]:not(.closing) dl > :nth-child(18) { animation-delay: 456ms; }
+.detail[open]:not(.closing) dl > :nth-child(19) { animation-delay: 478ms; }
+.detail[open]:not(.closing) dl > :nth-child(20) { animation-delay: 500ms; }
+.detail[open]:not(.closing) dl > :nth-child(21) { animation-delay: 522ms; }
+.detail[open]:not(.closing) dl > :nth-child(22) { animation-delay: 544ms; }
+.detail[open]:not(.closing) dl > :nth-child(23) { animation-delay: 566ms; }
+.detail[open]:not(.closing) dl > :nth-child(24) { animation-delay: 588ms; }
+.detail[open]:not(.closing) dl > :nth-child(25) { animation-delay: 610ms; }
+.detail[open]:not(.closing) dl > :nth-child(26) { animation-delay: 632ms; }
+.detail[open]:not(.closing) dl > :nth-child(27) { animation-delay: 654ms; }
+.detail[open]:not(.closing) dl > :nth-child(28) { animation-delay: 676ms; }
+.detail[open]:not(.closing) dl > :nth-child(29) { animation-delay: 698ms; }
+.detail[open]:not(.closing) dl > :nth-child(30) { animation-delay: 720ms; }
+.detail[open]:not(.closing) .chip:nth-child(1) { animation-delay: 285ms; }
+.detail[open]:not(.closing) .chip:nth-child(2) { animation-delay: 320ms; }
+.detail[open]:not(.closing) .chip:nth-child(3) { animation-delay: 355ms; }
+.detail[open]:not(.closing) .chip:nth-child(4) { animation-delay: 390ms; }
+.detail[open]:not(.closing) .chip:nth-child(5) { animation-delay: 425ms; }
+.detail[open]:not(.closing) .chip:nth-child(6) { animation-delay: 460ms; }
+.detail[open]:not(.closing) .chip:nth-child(7) { animation-delay: 495ms; }
+.detail[open]:not(.closing) .chip:nth-child(8) { animation-delay: 530ms; }
+.detail[open]:not(.closing) .chip:nth-child(9) { animation-delay: 565ms; }
+.detail[open]:not(.closing) .chip:nth-child(10) { animation-delay: 600ms; }
+.detail[open]:not(.closing) .chip:nth-child(11) { animation-delay: 635ms; }
+.detail[open]:not(.closing) .chip:nth-child(12) { animation-delay: 670ms; }
+.detail[open]:not(.closing) .chip:nth-child(13) { animation-delay: 705ms; }
+.detail[open]:not(.closing) .chip:nth-child(14) { animation-delay: 740ms; }
+.detail[open]:not(.closing) .chip:nth-child(15) { animation-delay: 775ms; }
+
+/* Info ringkas ikut muncul saat kartu masuk */
+.card.enter .info span { animation: pop .4s cubic-bezier(.3, 1.5, .5, 1) .25s backwards; }
+.card.enter .info span:nth-child(2) { animation-delay: .32s; }
+.card.enter .info span:nth-child(3) { animation-delay: .39s; }
+.search { transition: box-shadow .25s ease, transform .25s ease; }
+.search:focus-within { transform: scale(1.015); }
+.chip { transition: transform .15s ease; }
+.chip:active { transform: scale(.92); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
