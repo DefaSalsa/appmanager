@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tema terang -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/accent_light</item>
+        <item name="android:windowBackground">@color/bar_light</item>
+        <item name="android:statusBarColor">@color/bar_light</item>
+        <item name="android:navigationBarColor">@color/bar_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:isLightTheme" tools:targetApi="29">true</item>
+    </style>
+</resources>
