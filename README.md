@@ -40,7 +40,7 @@ Pilihan: `red` `orange` `amber` `yellow` `lime` `green` `emerald` `teal` `cyan` 
 | Kunci | Fungsi |
 |---|---|
 | APP_NAME, APPLICATION_ID, APK_NAME | Nama, package, nama file APK |
-| VERSION_NAME, VERSION_CODE | Versi dasar. Di GitHub: `VERSION_NAME.nomorRun` dan `VERSION_CODE+nomorRun` |
+| VERSION_NAME, VERSION_CODE | Versi aplikasi, dipakai apa adanya. Naikkan `VERSION_CODE` setiap rilis agar terdeteksi sebagai update |
 | MIN_SDK, TARGET_SDK, COMPILE_SDK | Versi SDK |
 | LOGO_PATH | Logo (PNG persegi) |
 | ICON_BG_COLOR | Latar ikon: `transparent` atau `#RRGGBB`. Di layar utama HP, sebagian launcher mengisi latar transparan dengan putih/hitam |
