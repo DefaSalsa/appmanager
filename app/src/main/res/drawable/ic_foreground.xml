@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lapisan depan ikon -->
+<!-- Tidak dipakai. Dibiarkan valid supaya build tidak gagal bila file lama masih ada di repo -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/app_logo"
     android:inset="22%" />
