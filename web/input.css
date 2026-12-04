@@ -1,0 +1,6 @@
+/* Sumber CSS Tailwind */
+@import "tailwindcss" source(none);
+@source "../app/src/main/assets/www/index.html";
+@source "../app/src/main/assets/www/app.js";
+@custom-variant dark (&:where(.dark, .dark *));
+.brand { background-color: var(--brand, #0F766E); }
