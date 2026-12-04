@@ -43,7 +43,6 @@ Pilihan: `red` `orange` `amber` `yellow` `lime` `green` `emerald` `teal` `cyan` 
 | VERSION_NAME, VERSION_CODE | Versi aplikasi, dipakai apa adanya. Naikkan `VERSION_CODE` setiap rilis agar terdeteksi sebagai update |
 | MIN_SDK, TARGET_SDK, COMPILE_SDK | Versi SDK |
 | LOGO_PATH | Logo (PNG persegi) |
-| ICON_BG_COLOR | Latar ikon: `transparent` atau `#RRGGBB`. Di layar utama HP, sebagian launcher mengisi latar transparan dengan putih/hitam |
 | ACCENT_LIGHT, ACCENT_DARK | Warna aksen mode terang dan gelap |
 | STATUS_BAR_LIGHT, STATUS_BAR_DARK | Warna status bar dan latar |
 | DRIVE_FOLDER, DRIVE_API_KEY | Folder Drive berisi APK dan API key Drive (opsional) |
