@@ -6,10 +6,9 @@ Package `id.dstech.mankeeromappmanager` · minSdk 26 · targetSdk 34 · UI HTML 
 
 ## Cara build
 1. Buat repo GitHub (branch `main`), unggah **semua isi folder ini**, termasuk folder `.github`.
-2. Build jalan otomatis saat push ke `main`, atau lewat tab **Actions → Build Release APK → Run workflow**.
-3. APK release (sudah ditandatangani) muncul di tab **Releases**.
+2. Build jalan otomatis saat push ke `main`, atau lewat tab **Actions → Build APK → Run workflow**.
+3. APK (sudah ditandatangani) ada di bagian **Artifacts** pada halaman run tersebut (tab **Actions**), tersimpan 30 hari. Tidak membuat Release.
 
-Jika langkah publikasi gagal karena izin: **Settings → Actions → General → Workflow permissions → Read and write**.
 
 Build lokal (butuh JDK 17, Android SDK, Gradle 8.9): `gradle :app:assembleRelease`
 
@@ -54,6 +53,10 @@ Pilihan: `red` `orange` `amber` `yellow` `lime` `green` `emerald` `teal` `cyan` 
 
 Environment variable bernama sama akan menimpa isi `build.env`.
 Mengganti `APPLICATION_ID` membuat Android menganggapnya aplikasi baru.
+
+## Penandatangan
+Untuk membuat keystore baru: ubah password/alias bila perlu di `build.env`, jalankan **Actions → Buat Keystore → Run workflow**, unduh artifact `keystore_b64`, lalu ganti isi `keystore.b64` di repo.
+Kunci baru berarti aplikasi yang sudah terpasang tidak bisa di-update, harus dihapus dulu lalu dipasang ulang.
 
 ## Keamanan
 `keystore.b64` dan password di `build.env` berada di repo. Di **repo publik**, siapa pun bisa menandatangani APK palsu yang diterima HP sebagai update resmi.
