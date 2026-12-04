@@ -1,0 +1,131 @@
+// Konfigurasi modul app
+plugins { id 'com.android.application' }
+
+// Baca build.env
+def cfg = [:]
+rootProject.file('build.env').readLines('UTF-8').each { line ->
+    def t = line.trim()
+    if (!t || t.startsWith('#') || !t.contains('=')) return
+    def i = t.indexOf('=')
+    cfg[t.substring(0, i).trim()] = t.substring(i + 1).trim()
+}
+def env = { String k, String d = '' -> System.getenv(k) ?: (cfg[k] ?: d) }
+def quoted = { String s -> '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"' }
+
+// Versi
+def runNumber = System.getenv('GITHUB_RUN_NUMBER')
+def vCode = runNumber ? env('VERSION_CODE', '1').toInteger() + runNumber.toInteger() : env('VERSION_CODE', '1').toInteger()
+def vName = runNumber ? "${env('VERSION_NAME', '1.0')}.${runNumber}" : env('VERSION_NAME', '1.0')
+
+// Warna: [terang, gelap]
+def palette = [
+    red: ['#B91C1C', '#DC2626'], orange: ['#C2410C', '#C2410C'], amber: ['#B45309', '#B45309'],
+    yellow: ['#A16207', '#A16207'], lime: ['#4D7C0F', '#4D7C0F'], green: ['#15803D', '#15803D'],
+    emerald: ['#047857', '#047857'], teal: ['#0F766E', '#0F766E'], cyan: ['#0E7490', '#0E7490'],
+    sky: ['#0369A1', '#0369A1'], blue: ['#1D4ED8', '#2563EB'], indigo: ['#4338CA', '#4F46E5'],
+    violet: ['#6D28D9', '#7C3AED'], purple: ['#7E22CE', '#9333EA'], fuchsia: ['#A21CAF', '#C026D3'],
+    pink: ['#BE185D', '#DB2777'], rose: ['#BE123C', '#E11D48'], slate: ['#334155', '#475569']
+]
+// Ubah nama warna ke hex
+def accent = { String key, String fallback, int mode ->
+    def v = env(key, fallback)
+    if (v ==~ /#[0-9a-fA-F]{6}/) return v
+    def c = palette[v.toLowerCase()]
+    if (c == null) throw new GradleException("${key}=${v} tidak dikenal. Pilihan: ${palette.keySet().join(', ')} atau #RRGGBB")
+    return c[mode]
+}
+def accentLight = accent('ACCENT_LIGHT', 'teal', 0)
+def accentDark = accent('ACCENT_DARK', 'blue', 1)
+
+// Folder Drive: ambil ID dari link
+def driveRaw = env('DRIVE_FOLDER', '').trim()
+def driveMatch = driveRaw =~ /(?:folders\/|[?&]id=)([\w-]+)/
+def driveFolderId = driveMatch.find() ? driveMatch.group(1) : driveRaw
+
+// Warna latar ikon
+def iconBg = env('ICON_BG_COLOR', 'transparent')
+def iconBgRes = iconBg.equalsIgnoreCase('transparent') ? '#00000000' : iconBg
+
+// Salin logo ke resource
+def genRes = rootProject.file('.gradle/branding/res')
+def logo = rootProject.file(env('LOGO_PATH', 'logo.png'))
+if (!logo.exists()) throw new GradleException("Logo tidak ditemukan: ${logo}")
+new File(genRes, 'drawable-nodpi').mkdirs()
+new File(genRes, 'drawable-nodpi/app_logo.png').bytes = logo.bytes
+
+def genAssets = rootProject.file('.gradle/branding/assets')
+new File(genAssets, 'www').mkdirs()
+new File(genAssets, 'www/logo.png').bytes = logo.bytes
+
+// Decode keystore base64
+def ksFile = rootProject.file('.gradle/keystore/release.keystore')
+ksFile.parentFile.mkdirs()
+ksFile.bytes = rootProject.file(env('KEYSTORE_B64_FILE', 'keystore.b64')).text.replaceAll('\\s', '').decodeBase64()
+
+// Pengaturan Android
+android {
+    namespace 'id.dstech.mankeeromappmanager'
+    compileSdk env('COMPILE_SDK', '34').toInteger()
+
+    defaultConfig {
+        applicationId env('APPLICATION_ID', 'id.dstech.mankeeromappmanager')
+        minSdk env('MIN_SDK', '26').toInteger()
+        targetSdk env('TARGET_SDK', '34').toInteger()
+        versionCode vCode
+        versionName vName
+
+        resValue 'string', 'app_name', env('APP_NAME', 'MAN Keerom App Manager')
+        resValue 'color', 'icon_bg', iconBgRes
+        buildConfigField 'String', 'ICON_BG', quoted(iconBg)
+        resValue 'color', 'accent_light', accentLight
+        resValue 'color', 'accent_dark', accentDark
+        resValue 'color', 'bar_light', env('STATUS_BAR_LIGHT', '#FFFFFF')
+        resValue 'color', 'bar_dark', env('STATUS_BAR_DARK', '#000000')
+
+        buildConfigField 'String', 'DRIVE_FOLDER', quoted(driveFolderId)
+        buildConfigField 'String', 'DRIVE_API_KEY', quoted(env('DRIVE_API_KEY', '').trim())
+        buildConfigField 'String', 'SCHOOL_NAME', quoted(env('SCHOOL_NAME', 'MAN Keerom'))
+        buildConfigField 'String', 'ACCENT_LIGHT', quoted(accentLight)
+        buildConfigField 'String', 'ACCENT_DARK', quoted(accentDark)
+    }
+
+    // Tanda tangan rilis
+    signingConfigs {
+        release {
+            storeFile ksFile
+            storePassword env('KEYSTORE_PASSWORD')
+            keyAlias env('KEY_ALIAS')
+            keyPassword env('KEYSTORE_PASSWORD')
+        }
+    }
+
+    // Tipe build
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled env('MINIFY_ENABLED', 'false').toBoolean()
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures { buildConfig true }
+    sourceSets { main { res.srcDirs += genRes; assets.srcDirs += genAssets } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false }
+
+    // Nama file APK
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "${env('APK_NAME', 'app')}_v${variant.versionName}.apk"
+        }
+    }
+}
+
+// Library
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
