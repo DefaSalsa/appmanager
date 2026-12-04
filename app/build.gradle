@@ -13,9 +13,8 @@ def env = { String k, String d = '' -> System.getenv(k) ?: (cfg[k] ?: d) }
 def quoted = { String s -> '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"' }
 
 // Versi
-def runNumber = System.getenv('GITHUB_RUN_NUMBER')
-def vCode = runNumber ? env('VERSION_CODE', '1').toInteger() + runNumber.toInteger() : env('VERSION_CODE', '1').toInteger()
-def vName = runNumber ? "${env('VERSION_NAME', '1.0')}.${runNumber}" : env('VERSION_NAME', '1.0')
+def vCode = env('VERSION_CODE', '1').toInteger()
+def vName = env('VERSION_NAME', '1.0')
 
 // Warna: [terang, gelap]
 def palette = [
