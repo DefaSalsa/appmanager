@@ -1,0 +1,9 @@
+// Repositori dan modul
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "MANKeeromAppManager"
+include ':app'
