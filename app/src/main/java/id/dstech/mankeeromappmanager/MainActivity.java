@@ -506,7 +506,6 @@ public class MainActivity extends Activity {
                         .put("driveFolder", !BuildConfig.DRIVE_FOLDER.isEmpty())
                         .put("accentLight", BuildConfig.ACCENT_LIGHT)
                         .put("accentDark", BuildConfig.ACCENT_DARK)
-                        .put("iconBg", BuildConfig.ICON_BG)
                         .put("sdkInt", Build.VERSION.SDK_INT)
                         .put("packageName", getPackageName())
                         .put("versionName", BuildConfig.VERSION_NAME)
